@@ -98,7 +98,7 @@
         nzTrigger="click"
       >
         <div class="user-avatar-circle">{{ user.username.charAt(0).toUpperCase() }}</div>
-        <span *ngIf="!isScrolled" class="user-name-text">{{ user.username }}</span>
+        <span *ngIf="!isScrolled" class="user-name-text">{{ user?.fullName ? user?.fullName : user.username }}</span>
         <nz-icon nzType="caret-down" class="user-caret" />
       </a>
       <nz-dropdown-menu #userMenu="nzDropdownMenu">
@@ -106,7 +106,7 @@
           <div class="dropdown-user-header">
             <div class="dropdown-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
             <div>
-              <div class="dropdown-username">{{ user.username }}</div>
+              <div class="dropdown-username">{{ user?.fullName ? user?.fullName : user.username }}</div>
               <div class="dropdown-role" *ngIf="authService.isAdmin()">Quản trị viên</div>
               <div class="dropdown-role" *ngIf="!authService.isAdmin()">Khách hàng</div>
             </div>

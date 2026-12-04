@@ -207,7 +207,7 @@
             <!-- RELATED IMAGES -->
             <div class="description-images-list mt-24" *ngIf="product?.descriptionImages?.length > 0">
               <div class="desc-img-item" *ngFor="let imgUrl of product.descriptionImages">
-                <img nz-image [nzSrc]="imgUrl" alt="Ảnh minh họa" class="desc-img" (click)="setMainImage(imgUrl)" />
+                <img nz-image [nzSrc]="imgUrl" alt="Ảnh minh họa" class="desc-img" />
               </div>
             </div>
           </div>

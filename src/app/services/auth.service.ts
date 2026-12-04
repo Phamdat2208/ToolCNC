@@ -37,6 +37,7 @@ export class AuthService {
   public currentUser$ = this.currentUserSubject.asObservable();
   private eventSource: EventSource | null = null;
   private tokenExpirationTimeout: number | null = null;
+  private expiredSessionHandled = false;
 
   constructor() {
     this.checkTokenAndSetUser();
@@ -56,15 +57,12 @@ export class AuthService {
               ? [response.role]
               : response.roles || ['CUSTOMER'],
           };
-          this.storageSecurityService.setItem(this.TOKEN_KEY, response.token);
+          this.updateAccessToken(response.token);
           this.storageSecurityService.setItem(
             this.USER_KEY,
             JSON.stringify(userObj),
           );
           this.currentUserSubject.next(userObj);
-
-          this.startSessionCheck();
-          this.scheduleTokenRefresh();
 
           // Sau khi login, fetch lại profile đầy đủ
           this.fetchMe().subscribe();
@@ -134,7 +132,9 @@ export class AuthService {
     this.currentUserSubject.next(null);
   }
 
-  private handleExpiredToken() {
+  public handleExpiredToken() {
+    if (this.expiredSessionHandled) return;
+    this.expiredSessionHandled = true;
     this.clearLocalSession();
     this.modalService.confirm(
       {
@@ -213,35 +213,19 @@ export class AuthService {
    * không có 2 request /auth/refresh chạy song song.
    */
   private performSilentRefresh() {
-    if (!this.coordinator.tryAcquireLock()) {
-      // Nơi khác (interceptor) đang refresh rồi -> chờ kết quả đó
-      this.coordinator.waitForResult().subscribe({
-        next: (newToken) => {
-          this.storageSecurityService.setItem(this.TOKEN_KEY, newToken);
-          this.scheduleTokenRefresh();
-        },
-        error: () => this.handleExpiredToken(),
-      });
-      return;
-    }
-
-    this.http
-      .post<any>(`${this.apiUrl}/refresh`, {}, this.authCookieOptions)
+    this.coordinator
+      .refresh(() =>
+        this.http.post<{ token?: string }>(
+          `${this.apiUrl}/refresh`,
+          {},
+          this.authCookieOptions,
+        ),
+      )
       .subscribe({
-        next: (response) => {
-          if (response && response.token) {
-            this.storageSecurityService.setItem(this.TOKEN_KEY, response.token);
-            this.coordinator.resolveSuccess(response.token);
-            // Đặt lại timer cho access token mới vừa nhận được
-            this.scheduleTokenRefresh();
-          } else {
-            this.coordinator.resolveFailure();
-            this.handleExpiredToken();
-          }
+        next: (newToken) => {
+          this.updateAccessToken(newToken);
         },
         error: () => {
-          // Refresh token (cookie) cũng đã hết hạn hoặc bị revoke -> logout thật sự
-          this.coordinator.resolveFailure();
           this.handleExpiredToken();
         },
       });
@@ -254,10 +238,17 @@ export class AuthService {
     if (!token) return;
 
     // Sử dụng SSE để nhận thông báo Kick-out ngay lập tức từ server
-    this.eventSource = new EventSource(`${this.apiUrl}/stream?token=${token}`);
+    this.eventSource = new EventSource(
+      `${this.apiUrl}/stream?token=${encodeURIComponent(token)}`,
+    );
 
     this.eventSource.addEventListener('logout', (event: any) => {
+      if (this.getToken() !== token) {
+        this.stopSessionCheck();
+        return;
+      }
       console.log('SSE Logout event received:', event.data);
+      this.expiredSessionHandled = true;
       this.clearLocalSession();
 
       this.modalService.confirm(
@@ -298,6 +289,16 @@ export class AuthService {
 
   public isLoggedIn(): boolean {
     return !!this.getToken();
+  }
+
+  public updateAccessToken(token: string): void {
+    const tokenChanged = this.getToken() !== token;
+    this.expiredSessionHandled = false;
+    this.storageSecurityService.setItem(this.TOKEN_KEY, token);
+    if (tokenChanged) {
+      this.startSessionCheck();
+    }
+    this.scheduleTokenRefresh();
   }
 
   public isAdmin(): boolean {

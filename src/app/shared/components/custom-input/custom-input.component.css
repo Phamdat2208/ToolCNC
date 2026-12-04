@@ -1,9 +1,52 @@
-/* Custom Input Styles (wrapper level) */
 :host {
   display: block;
+  margin-bottom: 1.25rem;
 }
 
-.ant-input-affix-wrapper-focused {
-  border-color: #475569 !important;
-  box-shadow: 0 0 0 2px rgba(71, 85, 105, 0.1) !important;
+/* 1. Ô input có icon / password: bỏ viền, tăng padding & bo góc */
+:host ::ng-deep .ant-input-affix-wrapper {
+  padding: 11px 14px;
+  border: none !important;
+  border-radius: 10px;
+  font-size: 15px;
+  background-color: #f8fafc;
+  box-shadow: none !important;
+}
+
+/* Input bên trong wrapper cũng bỏ viền/nền riêng để ăn theo wrapper */
+:host ::ng-deep .ant-input-affix-wrapper > input.ant-input {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+
+/* 2. Input thường (không có icon): bỏ viền, tăng padding */
+:host ::ng-deep input.ant-input:not(.custom-input) {
+  padding: 11px 14px;
+  border: none !important;
+  border-radius: 10px;
+  font-size: 15px;
+  background-color: #f8fafc;
+  box-shadow: none !important;
+}
+
+/* 3. Khoảng cách giữa icon prefix và chữ */
+:host ::ng-deep .ant-input-prefix {
+  margin-right: 10px;
+  font-size: 16px;
+}
+
+/* 4. Khi focus: giữ không viền, đổi nhẹ nền cho dễ nhận biết */
+:host ::ng-deep .ant-input-affix-wrapper-focused,
+:host ::ng-deep .ant-input-affix-wrapper:focus-within,
+:host ::ng-deep input.ant-input:focus {
+  border: none !important;
+  background-color: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+/* 5. Khoảng cách giữa các form item */
+:host ::ng-deep nz-form-item {
+  margin-bottom: 20px;
 }

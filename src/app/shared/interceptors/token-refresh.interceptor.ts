@@ -1,93 +1,59 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpEvent } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, switchMap, catchError, throwError, BehaviorSubject, filter, take } from 'rxjs';
-import { StorageSecurityService } from '../../services/storage-security.service';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpEvent } from '@angular/common/http';
+import { inject, Injector } from '@angular/core';
+import { Observable, switchMap, catchError, throwError, tap } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { TokenRefreshCoordinatorService } from '../../services/token-refresh-coordinator.service';
 import { environment } from '../../../environments/environment';
+import { isBackendApiRequest } from '../utils/api-url.util';
 
-let isRefreshing = false;
-const refreshTokenSubject = new BehaviorSubject<string | null>(null);
-const TOKEN_KEY = 'tool_cnc_auth_token';
+const REFRESH_URL = `${environment.apiUrl}/api/v1/auth/refresh`;
 
-export const tokenRefreshInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> => {
-  const router = inject(Router);
-  const storageSecurityService = inject(StorageSecurityService);
+export const tokenRefreshInterceptor: HttpInterceptorFn = (
+  req: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+): Observable<HttpEvent<unknown>> => {
+  const http = inject(HttpClient);
+  const injector = inject(Injector);
+  const coordinator = inject(TokenRefreshCoordinatorService);
 
-  // Skip refresh for auth endpoints
-  if (req.url.includes('/auth/login') || req.url.includes('/auth/register') || req.url.includes('/auth/refresh')) {
+  if (
+    !isBackendApiRequest(req.url) ||
+    req.url.includes('/auth/login') ||
+    req.url.includes('/auth/register') ||
+    req.url.includes('/auth/refresh')
+  ) {
     return next(req);
   }
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 && !req.url.includes('/auth/refresh')) {
-        return handle401Error(req, next, router, storageSecurityService);
+      if (error.status !== 401) {
+        return throwError(() => error);
       }
-      return throwError(() => error);
-    })
+
+      return coordinator
+        .refresh(() =>
+          http.post<{ token?: string }>(REFRESH_URL, {}, { withCredentials: true }),
+        )
+        .pipe(
+          tap((token) => injector.get(AuthService).updateAccessToken(token)),
+          switchMap((token) => next(cloneRequestWithToken(req, token))),
+          catchError((refreshError) => {
+            injector.get(AuthService).handleExpiredToken();
+            return throwError(() => refreshError);
+          }),
+        );
+    }),
   );
 };
 
-function handle401Error(
+function cloneRequestWithToken(
   request: HttpRequest<unknown>,
-  next: HttpHandlerFn,
-  router: Router,
-  storageSecurityService: StorageSecurityService
-): Observable<HttpEvent<unknown>> {
-  if (!isRefreshing) {
-    isRefreshing = true;
-    refreshTokenSubject.next(null);
-
-    return performRefresh().pipe(
-      switchMap(data => {
-        const newToken = data.token;
-        storageSecurityService.setItem(TOKEN_KEY, newToken);
-        refreshTokenSubject.next(newToken);
-        isRefreshing = false;
-        return next(cloneRequestWithToken(request, newToken));
-      }),
-      catchError(error => {
-        refreshTokenSubject.next('FAILED');
-        isRefreshing = false;
-        storageSecurityService.removeItem(TOKEN_KEY);
-        storageSecurityService.removeItem('tool_cnc_user_data');
-        router.navigate(['/login']);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  // Already refreshing, wait for new token
-  return refreshTokenSubject.pipe(
-    filter(token => token !== null && token !== 'FAILED'),
-    take(1),
-    switchMap(token => next(cloneRequestWithToken(request, token!)))
-  );
-}
-
-function performRefresh(): Observable<{ token: string }> {
-  return new Observable<{ token: string }>(observer => {
-    fetch(`${environment.apiUrl}/api/v1/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include'
-    }).then(response => {
-      if (!response.ok) {
-        throw new Error('Refresh failed');
-      }
-      return response.json();
-    }).then(data => {
-      observer.next(data);
-      observer.complete();
-    }).catch(error => {
-      observer.error(error);
-    });
-  });
-}
-
-function cloneRequestWithToken(request: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
+  token: string,
+): HttpRequest<unknown> {
   return request.clone({
     setHeaders: {
-      Authorization: `Bearer ${token}`
-    }
+      Authorization: `Bearer ${token}`,
+    },
   });
 }
