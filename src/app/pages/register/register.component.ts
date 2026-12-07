@@ -8,6 +8,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { CustomInputComponent } from '../../shared/components/custom-input/custom-input.component';
+import { PASSWORD_PATTERN, PASSWORD_RULE_MESSAGE } from '../../shared/constants/password.constants';
 
 @Component({
   selector: 'app-register',
@@ -32,8 +33,6 @@ export class RegisterComponent {
 
   isLoading = false;
 
-  private passwordPattern = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-
   confirmationValidator: ValidatorFn = (control: AbstractControl): { [s: string]: boolean } => {
     if (!control.value) {
       return { required: true };
@@ -46,7 +45,7 @@ export class RegisterComponent {
   registerForm: FormGroup = this.fb.group({
     username: ['', [Validators.required, Validators.minLength(4)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.pattern(this.passwordPattern)]],
+    password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
     confirmPassword: ['', [Validators.required, this.confirmationValidator]]
   });
 
@@ -56,7 +55,7 @@ export class RegisterComponent {
       return 'Vui lòng nhập mật khẩu!';
     }
     if (control?.hasError('pattern')) {
-      return 'Mật khẩu phải ít nhất 8 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
+      return PASSWORD_RULE_MESSAGE;
     }
     return '';
   }

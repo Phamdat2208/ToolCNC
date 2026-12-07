@@ -111,6 +111,16 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/register`, userData);
   }
 
+  /** Asks the backend to email a reset link. Always succeeds for any well-formed email. */
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/forgot-password`, { email });
+  }
+
+  /** Sets a new password with the token from the emailed link. Responds 400 for any bad token. */
+  resetPassword(token: string, newPassword: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/reset-password`, { token, newPassword });
+  }
+
   logout() {
     const token = this.getToken();
     if (token) {
