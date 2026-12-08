@@ -52,10 +52,10 @@ export class LoginComponent {
         error: (err) => {
           this.isLoading = false;
 
-          if (err.status === 409 || err.error?.error_code === 'CONCURRENT_LOGIN_DETECTED') {
+          if (err.code === 'CONCURRENT_LOGIN_DETECTED' || err.status === 409) {
             this.modalService.confirm({
               title: 'Xác nhận đăng nhập',
-              content: err.error?.message || 'Tài khoản này đang được đăng nhập ở một nơi khác, bạn có muốn tiếp tục?',
+              content: err.message || 'Tài khoản này đang được đăng nhập ở một nơi khác, bạn có muốn tiếp tục?',
               okText: 'Đồng ý',
               cancelText: 'Hủy',
               type: 'warning'
@@ -65,15 +65,17 @@ export class LoginComponent {
             return;
           }
 
-          let errorMsg = 'Có lỗi xảy ra, vui lòng thử lại sau.';
+          let errorMsg = err.message || 'Có lỗi xảy ra, vui lòng thử lại sau.';
           if (err.status === 403) {
-            errorMsg = err.error?.message || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
+            errorMsg = err.message || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
           } else if (err.status === 404) {
             errorMsg = 'Tài khoản của bạn đã bị xóa hoặc không tồn tại trong hệ thống.';
           } else if (err.status === 401) {
             errorMsg = 'Tên đăng nhập hoặc mật khẩu không đúng.';
           }
-          this.toastService.showError(errorMsg);
+          if (err.status === 401 || err.status === 404) {
+            this.toastService.showError(errorMsg);
+          }
         }
       });
     } else {

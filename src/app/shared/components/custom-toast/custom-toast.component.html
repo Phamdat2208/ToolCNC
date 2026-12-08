@@ -1,4 +1,4 @@
-<div class="toast-stack" [ngClass]="{ 'login-page': isLoginRoute || isAdminRoute, 'basic-page': !isLoginRoute && !isAdminRoute, 'admin-page': isAdminRoute }">
+<div class="toast-stack" [ngClass]="{ 'login-page': isAuthRoute || isAdminRoute, 'basic-page': !isAuthRoute && !isAdminRoute, 'admin-page': isAdminRoute }">
   <div *ngFor="let toast of toastService.toasts$ | async; trackBy: trackById" 
        class="toast-item" 
        [ngClass]="toast.type">

@@ -15,14 +15,16 @@ import { ToastService } from '../../../services/toast.service';
 export class CustomToastComponent {
   public toastService = inject(ToastService);
   private router = inject(Router);
-  isLoginRoute = false;
+  isAuthRoute = false;
   isAdminRoute = false;
 
   constructor() {
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: any) => {
-      this.isLoginRoute = event.urlAfterRedirects.startsWith('/login');
+      this.isAuthRoute =
+        event.urlAfterRedirects.startsWith('/login') ||
+        event.urlAfterRedirects.startsWith('/register');
       this.isAdminRoute = event.urlAfterRedirects.startsWith('/admin');
     });
   }

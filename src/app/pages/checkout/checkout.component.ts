@@ -271,7 +271,6 @@ export class CheckoutComponent implements OnInit {
       error: (err) => {
         this.isSubmitting = false;
         console.error('Lỗi đặt hàng', err);
-        this.toastService.showError(err.error.message);
       }
     });
   }

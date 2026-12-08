@@ -110,6 +110,7 @@ import {
 import { maskingInterceptor } from './shared/interceptors/masking.interceptor';
 import { authInterceptor } from './shared/interceptors/auth.interceptor';
 import { tokenRefreshInterceptor } from './shared/interceptors/token-refresh.interceptor';
+import { apiResponseInterceptor } from './shared/interceptors/api-response.interceptor';
 
 const icons = [
   CheckCircleOutline,
@@ -221,6 +222,13 @@ export const appConfig: ApplicationConfig = {
     provideNzI18n(vi_VN),
     provideNzIcons(icons),
     importProvidersFrom(NzModalModule),
-    provideHttpClient(withInterceptors([authInterceptor, tokenRefreshInterceptor, maskingInterceptor])),
+    provideHttpClient(
+      withInterceptors([
+        authInterceptor,
+        tokenRefreshInterceptor,
+        apiResponseInterceptor,
+        maskingInterceptor,
+      ]),
+    ),
   ]
 };
