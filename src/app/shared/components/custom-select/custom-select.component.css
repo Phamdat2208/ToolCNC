@@ -1,3 +1,143 @@
 :host {
   display: block;
+  margin-bottom: 1.25rem;
+}
+
+/* Ô select: cùng kiểu với input (không viền, nền xám nhạt, bo 10px) */
+:host ::ng-deep .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  height: 46px;
+  padding: 0 14px;
+  border: none !important;
+  border-radius: 10px;
+  font-size: 15px;
+  background-color: #f8fafc !important;
+  box-shadow: none !important;
+}
+
+:host ::ng-deep .ant-select-single .ant-select-selector .ant-select-selection-item,
+:host ::ng-deep .ant-select-single .ant-select-selector .ant-select-selection-placeholder {
+  line-height: 46px;
+}
+
+:host ::ng-deep .ant-select-single .ant-select-selection-search {
+  left: 14px;
+  right: 14px;
+}
+
+:host ::ng-deep .ant-select-single.ant-select-show-search .ant-select-selection-search-input {
+  height: 46px;
+}
+
+:host ::ng-deep .ant-select-arrow {
+  right: 14px;
+}
+
+/* Focus / mở dropdown: chỉ đổi nhẹ nền như input */
+:host ::ng-deep .ant-select-focused .ant-select-selector,
+:host ::ng-deep .ant-select-open .ant-select-selector {
+  border: none !important;
+  background-color: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+/* Disabled */
+:host ::ng-deep .ant-select-disabled .ant-select-selector {
+  background-color: #f1f5f9 !important;
+  cursor: not-allowed;
+}
+
+/* Khoảng cách giữa các form item */
+:host ::ng-deep nz-form-item {
+  margin-bottom: 20px;
+}
+
+/* ===== Dropdown options ===== */
+::ng-deep .custom-select-dropdown.ant-select-dropdown {
+  margin: 4px 0;
+  padding: 6px;
+  border: 1px solid #f1f5f9;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+/* Từng option */
+::ng-deep .custom-select-dropdown .ant-select-item-option {
+  min-height: 42px;
+  padding: 10px 14px;
+  margin: 2px 0;
+  border-radius: 10px;
+  font-size: 15px;
+  color: #334155;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+/* Hover / di chuyển bằng bàn phím */
+::ng-deep .custom-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: #f8fafc !important;
+}
+
+/* Option đang chọn */
+::ng-deep .custom-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: #fff7ed !important;
+  color: #ea580c;
+  font-weight: 600;
+}
+
+/* Dấu tick bên phải option đang chọn */
+::ng-deep .custom-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled)::after {
+  content: '';
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-left: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ea580c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Disabled / không có dữ liệu */
+::ng-deep .custom-select-dropdown .ant-select-item-option-disabled {
+  color: #cbd5e1;
+}
+
+::ng-deep .custom-select-dropdown .ant-select-item-empty {
+  padding: 24px 0;
+  color: #94a3b8;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Thanh cuộn mảnh, bỏ mũi tên */
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder::-webkit-scrollbar {
+  width: 6px;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 6px;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-holder::-webkit-scrollbar-button {
+  display: none;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-scrollbar {
+  width: 6px !important;
+}
+
+::ng-deep .custom-select-dropdown .rc-virtual-list-scrollbar-thumb {
+  background: #cbd5e1 !important;
+  border-radius: 6px !important;
 }

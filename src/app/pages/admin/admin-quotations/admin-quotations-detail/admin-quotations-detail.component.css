@@ -147,6 +147,16 @@
   color: var(--text-main);
 }
 
+.product-variant {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.product-variant span {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
 .product-qty {
   font-size: 14px;
   display: inline-flex;

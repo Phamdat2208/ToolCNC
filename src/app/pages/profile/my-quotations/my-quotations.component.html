@@ -33,8 +33,8 @@
                     <div class="product-info-box">
                       <span class="item-name">{{ data.productName }}</span>
                       <div class="item-id">ID: #{{ data.productId }}</div>
-                      <div class="item-variant" *ngIf="data.variantId">
-                        <nz-tag nzColor="default">Variant: {{ data.variantId }}</nz-tag>
+                      <div class="item-variant" *ngIf="data.variantName || data.variantId">
+                        <nz-tag nzColor="default">{{ data.variantName || ('Phiên bản #' + data.variantId) }}</nz-tag>
                       </div>
                     </div>
                   </div>
@@ -71,6 +71,10 @@
               </div>
             </div>
             <div class="qmc-body">
+              <div class="qmc-row" *ngIf="data.variantName || data.variantId">
+                <span class="qmc-label">Phiên bản:</span>
+                <span class="qmc-value">{{ data.variantName || ('#' + data.variantId) }}</span>
+              </div>
               <div class="qmc-row">
                 <span class="qmc-label">Số lượng:</span>
                 <span class="qmc-value highlight">{{ data.quantity }}</span>

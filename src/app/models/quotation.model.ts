@@ -6,6 +6,7 @@ export interface QuotationRequest {
   productId: number;
   productName: string;
   variantId?: number;
+  variantName?: string;
   quantity: number;
   note?: string;
 }
@@ -19,6 +20,7 @@ export interface QuotationResponse {
   productId: number;
   productName: string;
   variantId?: number;
+  variantName?: string;
   quantity: number;
   note?: string;
   status: 'PENDING' | 'CONTACTED' | 'DONE' | 'REJECTED';

@@ -1,3 +1,29 @@
 :host {
   display: block;
+  margin-bottom: 1.25rem;
+}
+
+:host ::ng-deep textarea.ant-input {
+  padding: 11px 14px;
+  border: none !important;
+  border-radius: 10px;
+  font-size: 15px;
+  background-color: #f8fafc;
+  box-shadow: none !important;
+  resize: vertical;
+}
+
+:host ::ng-deep textarea.ant-input:focus {
+  border: none !important;
+  background-color: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+:host ::ng-deep textarea.ant-input[disabled] {
+  background-color: #f1f5f9;
+  cursor: not-allowed;
+}
+
+:host ::ng-deep nz-form-item {
+  margin-bottom: 20px;
 }

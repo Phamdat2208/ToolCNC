@@ -99,3 +99,25 @@
   border: none !important;
   font-weight: 700;
 }
+
+/* Hàng số lượng: căn giữa theo chiều dọc giữa nhãn và ô tăng giảm */
+.qty-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.qty-row .stock-info {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.qty-row ::ng-deep .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+/* Bỏ khoảng trống mặc định của nz-form-control quanh ô số lượng */
+.qty-row ::ng-deep .ant-form-item-control-input {
+  min-height: 0;
+}

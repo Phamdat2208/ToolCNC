@@ -24,10 +24,31 @@ import { ToastService } from '../../../services/toast.service';
 import { CustomInputComponent } from '../../../shared/components/custom-input/custom-input.component';
 import { CustomSelectComponent, SelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { UrlUtils } from '../../../shared/utils/url-utils';
+import { SkuUtils } from '../../../shared/utils/sku-utils';
+import { CustomTextareaComponent } from '../../../shared/components/custom-textarea/custom-textarea.component';
 
 @Component({
   selector: 'app-product-add',
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, NzFormModule, NzInputModule, NzButtonModule, NzInputNumberModule, NzTabsModule, NzSelectModule, NzRadioModule, NzDividerModule, NzIconModule, NzSwitchModule, NzTableModule, ImageCropperComponent, CustomInputComponent, CustomSelectComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    NzFormModule,
+    NzInputModule,
+    NzButtonModule,
+    NzInputNumberModule,
+    NzTabsModule,
+    NzSelectModule,
+    NzRadioModule,
+    NzDividerModule,
+    NzIconModule,
+    NzSwitchModule,
+    NzTableModule,
+    ImageCropperComponent,
+    CustomInputComponent,
+    CustomSelectComponent,
+    CustomTextareaComponent
+  ],
   templateUrl: './product-add.component.html',
   styleUrl: './product-add.component.css'
 })
@@ -100,10 +121,13 @@ export class ProductAddComponent implements OnInit {
   categories: any[] = [];
   categoryOptions: SelectOption[] = [];
   brandOptions: SelectOption[] = [];
+  // Mã viết tắt theo id, dùng để xem trước SKU
+  private categoryCodeById = new Map<number, string>();
+  private brandCodeById = new Map<number, string>();
 
   productForm: FormGroup = this.fb.group({
     name: ['', [Validators.required]],
-    sku: [''],
+    manufacturerCode: ['', [Validators.required, Validators.pattern(SkuUtils.MPN_PATTERN)]],
     price: [0, [Validators.required, Validators.min(0)]],
     brandId: [null, [Validators.required]],
     categoryId: [null, [Validators.required]],
@@ -114,6 +138,13 @@ export class ProductAddComponent implements OnInit {
     specifications: this.fb.array([]),
     variants: this.fb.array([])
   });
+
+  /** SKU xem trước để tham khảo; SKU chính thức do backend sinh khi lưu. */
+  skuPreviewFor(mpn: string | null | undefined): string | null {
+    const categoryCode = this.categoryCodeById.get(this.productForm.get('categoryId')?.value);
+    const brandCode = this.brandCodeById.get(this.productForm.get('brandId')?.value);
+    return SkuUtils.buildPreview(categoryCode, brandCode, mpn);
+  }
 
   get specifications(): FormArray {
     return this.productForm.get('specifications') as FormArray;
@@ -142,7 +173,7 @@ export class ProductAddComponent implements OnInit {
   addVariant(data: any = null): void {
     const variantGroup = this.fb.group({
       id: [data?.id || null],
-      sku: [data?.sku || ''],
+      manufacturerCode: [data?.manufacturerCode || '', [Validators.required, Validators.pattern(SkuUtils.MPN_PATTERN)]],
       variantName: [data?.variantName || '', [Validators.required]],
       price: [data?.price || this.productForm.get('price')?.value || 0, [Validators.required, Validators.min(0)]],
       stock: [data?.stock || 0, [Validators.required, Validators.min(0)]]
@@ -188,6 +219,9 @@ export class ProductAddComponent implements OnInit {
           label: b.name,
           value: b.id!
         }));
+        this.brandCodeById = new Map(
+          list.filter(b => b.id != null && !!b.code).map(b => [b.id!, b.code!] as [number, string])
+        );
       },
       error: (err) => console.error('Error loading brands', err)
     });
@@ -199,6 +233,9 @@ export class ProductAddComponent implements OnInit {
         label: `${'-- '.repeat(level)}${node.name}`,
         value: node.id
       });
+      if (node.code) {
+        this.categoryCodeById.set(node.id, node.code);
+      }
 
       if (node.children && node.children.length > 0) {
         this.flattenCategories(node.children, level + 1, result);
@@ -335,7 +372,7 @@ export class ProductAddComponent implements OnInit {
     }
   }
 
-  // Called by the GALLERY image cropper 
+  // Called by the GALLERY image cropper
   galleryCropped(event: ImageCroppedEvent) {
     if (event.base64) {
       this.galleryCroppedImage = event.base64;
@@ -506,7 +543,7 @@ export class ProductAddComponent implements OnInit {
       next: (product) => {
         this.productForm.patchValue({
           name: product.name,
-          sku: product.sku,
+          manufacturerCode: product.manufacturerCode,
           price: product.price,
           brandId: product.brand?.id,
           categoryId: product.category?.id,
@@ -530,8 +567,8 @@ export class ProductAddComponent implements OnInit {
         // Load existing description images
         if (product.descriptionImages) {
           try {
-            const descImages = typeof product.descriptionImages === 'string' 
-              ? JSON.parse(product.descriptionImages) 
+            const descImages = typeof product.descriptionImages === 'string'
+              ? JSON.parse(product.descriptionImages)
               : product.descriptionImages;
             if (Array.isArray(descImages)) {
               this.descriptionImageUrls = descImages.map((img: any) => img.url || img);

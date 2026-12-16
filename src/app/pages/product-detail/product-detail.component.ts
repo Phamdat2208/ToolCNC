@@ -306,6 +306,11 @@ export class ProductDetailComponent implements OnInit {
 
   openQuotationModal(): void {
     if (!this.product) return;
+    if (this.product.hasVariants && !this.selectedVariant) {
+      this.toastService.showWarning('Vui lòng chọn phân loại sản phẩm trước khi yêu cầu báo giá');
+      return;
+    }
+
     this.modalService.create({
       nzTitle: 'Yêu cầu báo giá',
       nzContent: QuotationModalComponent,
@@ -313,7 +318,7 @@ export class ProductDetailComponent implements OnInit {
         productId: this.product.id,
         productName: this.product.name,
         variantId: this.selectedVariant?.id,
-        variantName: this.selectedVariant?.name,
+        variantName: this.selectedVariant?.variantName,
         price: this.displayPrice,
         maxStock: this.displayStock,
       },

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 export interface Brand {
   id?: number;
   name: string;
+  code?: string;
   logoUrl?: string;
   description?: string;
 }

@@ -26,12 +26,13 @@ export class CustomInputComponent implements ControlValueAccessor {
   @Input() errorTip: string = '';
   @Input() disabled: boolean = false;
   @Input() prefixIcon: string = '';
-  
+  @Input() formatThousands: boolean = false;
+
   @HostBinding('class.app-custom-input') hostClass = true;
 
   value: any = '';
   passwordVisible = false;
-  
+
   onChange = (val: any) => {};
   onTouched = () => {};
 
@@ -71,7 +72,35 @@ export class CustomInputComponent implements ControlValueAccessor {
     this.value = val;
     this.onChange(val);
   }
-  
+
+  formatThousandsValue(value: number | string | null): string {
+    const digits = String(value ?? '').replace(/\D/g, '');
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  handleFormattedNumberInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cursorPosition = input.selectionStart ?? input.value.length;
+    const digitsBeforeCursor = input.value.slice(0, cursorPosition).replace(/\D/g, '').length;
+    const digits = input.value.replace(/\D/g, '');
+    const formattedValue = this.formatThousandsValue(digits);
+
+    this.value = digits ? Number(digits) : null;
+    this.onChange(this.value);
+    input.value = formattedValue;
+
+    let nextCursorPosition = 0;
+    let digitsBeforeNextCursor = 0;
+    while (nextCursorPosition < formattedValue.length && digitsBeforeNextCursor < digitsBeforeCursor) {
+      if (/\d/.test(formattedValue[nextCursorPosition])) {
+        digitsBeforeNextCursor++;
+      }
+      nextCursorPosition++;
+    }
+
+    input.setSelectionRange(nextCursorPosition, nextCursorPosition);
+  }
+
   handleBlur() {
     this.onTouched();
   }

@@ -10,10 +10,12 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { ImageCroppedEvent, ImageCropperComponent } from 'ngx-image-cropper';
+import { finalize } from 'rxjs';
 import { Brand, BrandService } from '../../../services/brand.service';
 import { CloudinaryService } from '../../../services/cloudinary.service';
 import { ModalService } from '../../../services/modal.service';
 import { ToastService } from '../../../services/toast.service';
+import { SkuUtils } from '../../../shared/utils/sku-utils';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { BaseTableComponent } from '../../../shared/components/base-table/base-table.component';
 import { TableColumn, TableConfig, TablePageEvent } from '../../../models/table.model';
@@ -76,6 +78,7 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
 
   brandForm: FormGroup = this.fb.group({
     name: ['', [Validators.required]],
+    code: ['', [Validators.required, Validators.pattern(SkuUtils.CODE_INPUT_PATTERN)]],
     logoUrl: [''],
     description: ['']
   });
@@ -98,7 +101,8 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
       { key: 'id', label: 'ID', width: '50px', align: 'center' },
       { key: 'logoUrl', label: 'Logo', width: '120px', align: 'center', cellTemplate: this.logoCell },
       { key: 'name', label: 'Tên Thương hiệu', width: '150px', align: 'left', cellTemplate: this.nameCell },
-      { key: 'description', label: 'Mô tả', width: '200px', align: 'left', cellTemplate: this.descCell },
+      { key: 'code', label: 'Mã', width: '90px', align: 'center' },
+      { key: 'description', label: 'Mô tả', width: '100px', align: 'left', cellTemplate: this.descCell },
       { key: 'action', label: 'Thao tác', width: '100px', align: 'center', cellTemplate: this.actionCell }
     ];
     this.cdr.detectChanges();
@@ -109,10 +113,10 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
     this.brandService.adminGetBrands(this.page - 1, this.size).subscribe({
       next: (res) => {
         if (res && res.content) {
-          this.brands = res.content;
+          this.brands = [...res.content].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
           this.total = res.totalElements;
         } else if (Array.isArray(res)) {
-          this.brands = res;
+          this.brands = [...res].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
           this.total = res.length;
         }
         this.loading = false;
@@ -146,6 +150,7 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
     this.uploadMode = 'url';
     this.brandForm.patchValue({
       name: brand.name,
+      code: brand.code,
       logoUrl: brand.logoUrl,
       description: brand.description
     });
@@ -217,17 +222,20 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
   }
 
   handleOk() {
-    this.isLoadingModal = true;
     if (this.brandForm.valid) {
+      this.isLoadingModal = true;
       const submit = (finalLogoUrl?: string) => {
         const data = { ...this.brandForm.value };
+        data.code = SkuUtils.normalizeCode(data.code);
         if (finalLogoUrl) data.logoUrl = finalLogoUrl;
 
         const request$ = (this.isEditMode && this.currentBrandId)
           ? this.brandService.updateBrand(this.currentBrandId, data)
           : this.brandService.createBrand(data);
 
-        request$.subscribe({
+        request$.pipe(
+          finalize(() => this.isLoadingModal = false)
+        ).subscribe({
           next: () => {
             this.toastService.showSuccess(this.isEditMode ? 'Cập nhật thành công' : 'Thêm thành công');
             this.isModalVisible = false;
@@ -244,6 +252,7 @@ export class AdminBrandsComponent implements OnInit, AfterViewInit {
           submit(url);
         }).catch(() => {
           this.message.remove();
+          this.isLoadingModal = false;
           this.toastService.showError('Không thể tải logo lên');
         });
       } else {

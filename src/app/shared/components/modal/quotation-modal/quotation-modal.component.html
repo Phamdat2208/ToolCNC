@@ -5,66 +5,64 @@
     </div>
     <div>
       <h3 class="modal-title">Yêu cầu báo giá</h3>
-      <p class="modal-subtitle">{{ modalData.productName }}</p>
+      <p class="modal-subtitle">{{ modalData.productName }} - {{ modalData.variantName }}</p>
     </div>
   </div>
 
   <form nz-form [formGroup]="form" nzLayout="vertical" class="quotation-form">
     <div nz-row [nzGutter]="16">
       <div nz-col [nzSpan]="12">
-        <nz-form-item>
-          <nz-form-label nzRequired>Họ và tên</nz-form-label>
-          <nz-form-control nzErrorTip="Vui lòng nhập họ và tên">
-            <nz-input-group nzPrefixIcon="user">
-              <input nz-input formControlName="customerName" placeholder="Nguyễn Văn A" />
-            </nz-input-group>
-          </nz-form-control>
-        </nz-form-item>
+        <app-custom-input
+          formControlName="customerName"
+          label="Tên khách hàng"
+          placeholder="Nguyễn Văn A"
+          icon="user"
+          [required]="true"
+          errorTip="Vui lòng nhập tên khách hàng"
+        />
       </div>
       <div nz-col [nzSpan]="12">
-        <nz-form-item>
-          <nz-form-label nzRequired>Số điện thoại</nz-form-label>
-          <nz-form-control nzErrorTip="Số điện thoại phải có 10-11 chữ số">
-            <nz-input-group nzPrefixIcon="phone">
-              <input nz-input formControlName="customerPhone" placeholder="0901234567" />
-            </nz-input-group>
-          </nz-form-control>
-        </nz-form-item>
+        <app-custom-input
+          formControlName="customerPhone"
+          label="Số điện thoại"
+          placeholder="0901234567"
+          icon="phone"
+          [required]="true"
+          errorTip="Vui lòng nhập số điện thoại"
+        />
       </div>
     </div>
 
     <div nz-row [nzGutter]="16">
       <div nz-col [nzSpan]="12">
-        <nz-form-item>
-          <nz-form-label nzRequired>Email</nz-form-label>
-          <nz-form-control nzErrorTip="Vui lòng nhập email hợp lệ">
-            <nz-input-group nzPrefixIcon="mail">
-              <input nz-input formControlName="customerEmail" placeholder="example@email.com" />
-            </nz-input-group>
-          </nz-form-control>
-        </nz-form-item>
+        <app-custom-input
+          formControlName="customerEmail"
+          label="Email"
+          placeholder="example@email.com"
+          icon="mail"
+          [required]="true"
+          errorTip="Vui lòng nhập email"
+        />
       </div>
       <div nz-col [nzSpan]="12">
-        <nz-form-item>
-          <nz-form-label>Tên công ty</nz-form-label>
-          <nz-form-control>
-            <nz-input-group nzPrefixIcon="bank">
-              <input nz-input formControlName="companyName" placeholder="Công ty TNHH..." />
-            </nz-input-group>
-          </nz-form-control>
-        </nz-form-item>
+        <app-custom-input
+          formControlName="companyName"
+          label="Tên công ty"
+          placeholder="Công ty TNHH..."
+          icon="bank"
+        />
       </div>
     </div>
 
-    <nz-form-item>
+    <nz-form-item class="qty-row">
       <div nz-col [nzSpan]="12">
         <nz-form-label nzRequired>Số lượng cần báo giá</nz-form-label>
         <p class="stock-info">Có sẵn: {{ availableStock }}</p>
       </div>
       <div nz-col [nzSpan]="12">
         <nz-form-control>
-          <app-quantity-input 
-            [(quantity)]="quantity" 
+          <app-quantity-input
+            [(quantity)]="quantity"
             [maxStock]="quantityLimit"
             (quantityChange)="onQuantityChange($event)"
           ></app-quantity-input>
@@ -73,25 +71,35 @@
     </nz-form-item>
 
     <nz-form-item>
-      <nz-form-label>Ghi chú / Yêu cầu thêm</nz-form-label>
-      <nz-form-control nzErrorTip="Tối đa 500 ký tự">
-        <textarea
-          nz-input
+      <div nz-col [nzSpan]="24">
+        <app-custom-textarea
           formControlName="note"
-          [nzAutosize]="{ minRows: 3, maxRows: 5 }"
+          label="Yêu cầu đặc biệt"
           placeholder="Nhập yêu cầu đặc biệt, số lượng theo giai đoạn, thời gian cần hàng..."
-        ></textarea>
-      </nz-form-control>
+          [rows]="4"
+        ></app-custom-textarea>
+      </div>
     </nz-form-item>
 
-    <div style="margin-bottom: 24px; padding-left: 4px;">
-      <label nz-checkbox [(ngModel)]="exportExcel" [ngModelOptions]="{standalone: true}">
-        <span style="font-weight: 500; font-size: 14px;">Tải file báo giá Excel ngay khi gửi</span>
+    <div style="margin-bottom: 24px; padding-left: 4px">
+      <label
+        nz-checkbox
+        [(ngModel)]="exportExcel"
+        [ngModelOptions]="{ standalone: true }"
+      >
+        <span style="font-weight: 500; font-size: 14px"
+          >Tải file báo giá Excel ngay khi gửi</span
+        >
       </label>
     </div>
 
     <div class="form-actions">
-      <button nz-button nzType="default" (click)="cancel()" [disabled]="isSubmitting">
+      <button
+        nz-button
+        nzType="default"
+        (click)="cancel()"
+        [disabled]="isSubmitting"
+      >
         Hủy
       </button>
       <button

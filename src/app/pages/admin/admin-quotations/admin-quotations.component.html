@@ -39,6 +39,7 @@
 
       <ng-template #productCell let-row>
         <span class="product-name" [title]="row.productName">{{ row.productName }}</span>
+        <span *ngIf="row.variantName" class="variant-name" [title]="row.variantName">{{ row.variantName }}</span>
         <span *ngIf="row.note" class="note-preview" [title]="row.note">{{ row.note }}</span>
       </ng-template>
 
@@ -91,6 +92,10 @@
           <div class="info-row">
             <span class="label">Sản phẩm:</span>
             <span class="value font-bold">{{ item.productName }}</span>
+          </div>
+          <div class="info-row" *ngIf="item.variantName">
+            <span class="label">Mã hàng:</span>
+            <span class="value">{{ item.variantName }}</span>
           </div>
           <div class="info-row">
             <span class="label">Số lượng:</span>

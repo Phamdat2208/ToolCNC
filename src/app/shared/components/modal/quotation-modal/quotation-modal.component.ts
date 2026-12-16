@@ -9,11 +9,12 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
 import { AuthService } from '../../../../services/auth.service';
+import { HelperService } from '../../../../services/helper.service';
 import { QuotationService } from '../../../../services/quotation.service';
 import { ToastService } from '../../../../services/toast.service';
-import { HelperService } from '../../../../services/helper.service';
+import { CustomInputComponent } from '../../custom-input/custom-input.component';
+import { CustomTextareaComponent } from '../../custom-textarea/custom-textarea.component';
 import { QuantityInputComponent } from '../../quantity-input/quantity-input.component';
-
 @Component({
   selector: 'app-quotation-modal',
   standalone: true,
@@ -27,16 +28,18 @@ import { QuantityInputComponent } from '../../quantity-input/quantity-input.comp
     NzCheckboxModule,
     NzButtonModule,
     NzIconModule,
-    QuantityInputComponent
+    QuantityInputComponent,
+    CustomInputComponent,
+    CustomTextareaComponent
   ],
   templateUrl: './quotation-modal.component.html',
   styleUrl: './quotation-modal.component.css'
 })
 export class QuotationModalComponent implements OnInit {
-  readonly modalData: { 
-    productId: number; 
-    productName: string; 
-    variantId?: number; 
+  readonly modalData: {
+    productId: number;
+    productName: string;
+    variantId?: number;
     variantName?: string;
     price?: number;
     maxStock?: number;
@@ -47,7 +50,7 @@ export class QuotationModalComponent implements OnInit {
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
   private helperService = inject(HelperService);
-  
+
   quantity = 1;
   availableStock = 0;
   readonly quantityLimit = 99999;
@@ -94,7 +97,7 @@ export class QuotationModalComponent implements OnInit {
       next: async (res) => {
         this.isSubmitting = false;
         this.toastService.showSuccess('Yêu cầu báo giá đã được gửi! Chúng tôi sẽ liên hệ bạn trong thời gian sớm nhất.');
-        
+
         if (this.exportExcel) {
           const formVal = this.form.value;
           await this.helperService.exportQuotationExcel({
@@ -109,9 +112,9 @@ export class QuotationModalComponent implements OnInit {
               quantity: this.quantity,
               price: this.modalData.price || 0
             }]
-          }, `Bao_Gia_${this.modalData.productName.replace(/\s+/g, '_')}.xlsx`);
+          }, `Bao_Gia_${this.modalData.productName.replace(/\s+/g, '_')}_${this.modalData.variantName?.replace(/\s+/g, '_')}.xlsx`);
         }
-        
+
         this.modalRef.close();
       },
       error: () => {

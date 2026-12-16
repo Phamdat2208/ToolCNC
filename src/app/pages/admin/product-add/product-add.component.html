@@ -49,36 +49,52 @@
         </div>
       </div>
 
+      <div nz-row [nzGutter]="16">
+        <div nz-col [nzSpan]="24">
+          <app-custom-input
+            formControlName="manufacturerCode"
+            label="Mã nhà sản xuất (MPN)"
+            placeholder="Ví dụ: R1P-0600 (mã đầy đủ do hãng cấp)"
+            [required]="true"
+            errorTip="MPN chỉ gồm chữ, số, dấu . _ - và tối đa 50 ký tự"
+          ></app-custom-input>
+          <div class="sku-preview">
+            SKU:
+            <code>{{
+              skuPreviewFor(productForm.get("manufacturerCode")?.value) ||
+                "Chọn danh mục, thương hiệu và nhập MPN"
+            }}</code>
+          </div>
+        </div>
+      </div>
+
       <div class="variant-toggle-section mt-16">
         <div class="toggle-header">
-          <h4 style="margin:0">Cấu hình giá và mã hàng</h4>
+          <h4 style="margin: 0">Cấu hình giá và mã hàng</h4>
           <div class="switch-control">
-            <label style="margin-right:8px">Có nhiều mẫu mã? </label>
+            <label style="margin-right: 8px">Có nhiều mẫu mã? </label>
             <nz-switch formControlName="hasVariants"></nz-switch>
           </div>
         </div>
 
         <!-- Single Product Info -->
-        <div *ngIf="!productForm.get('hasVariants')?.value" class="single-product-fields mt-16">
+        <div
+          *ngIf="!productForm.get('hasVariants')?.value"
+          class="single-product-fields mt-16"
+        >
           <div nz-row [nzGutter]="16">
-            <div nz-col [nzSpan]="8">
+            <div nz-col [nzSpan]="12">
               <app-custom-input
-                label="Mã SKU"
-                formControlName="sku"
-                placeholder="Tự động nếu để trống"
+                type="number"
+                formControlName="price"
+                label="Giá bán (VND)"
+                placeholder="Ví dụ: 150.000"
+                [min]="0"
+                [step]="1000"
+                [formatThousands]="true"
               ></app-custom-input>
             </div>
-            <div nz-col [nzSpan]="8">
-              <div class="ant-form-item-label"><label>Giá bán (VND)</label></div>
-              <nz-input-number
-                formControlName="price"
-                [nzMin]="0"
-                [nzStep]="1000"
-                style="width: 100%"
-                nzPlaceHolder="Ví dụ: 150000"
-              ></nz-input-number>
-            </div>
-            <div nz-col [nzSpan]="8">
+            <div nz-col [nzSpan]="12">
               <div class="ant-form-item-label"><label>Kho hàng</label></div>
               <nz-input-number
                 formControlName="totalStock"
@@ -91,40 +107,86 @@
         </div>
 
         <!-- Variants Table -->
-        <div *ngIf="productForm.get('hasVariants')?.value" class="variants-section mt-16">
-          <nz-table #variantTable [nzData]="variants.controls" [nzFrontPagination]="false" nzSize="small">
+        <div
+          *ngIf="productForm.get('hasVariants')?.value"
+          class="variants-section mt-16"
+        >
+          <nz-table
+            #variantTable
+            [nzData]="variants.controls"
+            [nzFrontPagination]="false"
+            nzSize="small"
+          >
             <thead>
               <tr>
                 <th nzWidth="30%">Tên biến thể (Size)</th>
-                <th nzWidth="25%">Mã SKU</th>
+                <th nzWidth="25%">MPN</th>
                 <th nzWidth="20%">Giá (VND)</th>
                 <th nzWidth="15%">Kho</th>
                 <th nzWidth="10%">Xóa</th>
               </tr>
             </thead>
             <tbody formArrayName="variants">
-              <tr *ngFor="let control of variants.controls; let i = index" [formGroupName]="i">
+              <tr
+                *ngFor="let control of variants.controls; let i = index"
+                [formGroupName]="i"
+              >
                 <td>
-                  <input nz-input formControlName="variantName" placeholder="6mm, 8mm..." />
+                  <input
+                    nz-input
+                    formControlName="variantName"
+                    placeholder="6mm, 8mm..."
+                  />
+                </td>
+                <td class="mpn-cell">
+                  <input
+                    nz-input
+                    formControlName="manufacturerCode"
+                    placeholder="MPN của biến thể"
+                  />
+                  <div class="sku-preview">
+                    {{ skuPreviewFor(control.value.manufacturerCode) }}
+                  </div>
                 </td>
                 <td>
-                  <input nz-input formControlName="sku" placeholder="Tự động" />
+                  <app-custom-input
+                    type="number"
+                    formControlName="price"
+                    placeholder="Giá"
+                    [min]="0"
+                    [step]="1000"
+                    [formatThousands]="true"
+                  ></app-custom-input>
                 </td>
                 <td>
-                  <nz-input-number formControlName="price" [nzMin]="0" style="width: 100%"></nz-input-number>
+                  <nz-input-number
+                    formControlName="stock"
+                    [nzMin]="0"
+                    style="width: 100%"
+                  ></nz-input-number>
                 </td>
-                <td>
-                  <nz-input-number formControlName="stock" [nzMin]="0" style="width: 100%"></nz-input-number>
-                </td>
-                <td style="text-align:center">
-                  <button nz-button nzType="text" nzDanger (click)="removeVariant(i)" type="button">
+                <td style="text-align: center">
+                  <button
+                    nz-button
+                    nzType="text"
+                    nzDanger
+                    (click)="removeVariant(i)"
+                    type="button"
+                  >
                     <nz-icon nzType="delete"></nz-icon>
                   </button>
                 </td>
               </tr>
             </tbody>
           </nz-table>
-          <button nz-button nzType="dashed" block (click)="addVariant()" class="mt-16" type="button">
+          <button
+            nz-button
+            nzType="dashed"
+            block
+            (click)="addVariant()"
+            class="mt-16"
+            type="button"
+          >
             <nz-icon nzType="plus"></nz-icon> Thêm biến thể mới
           </button>
         </div>
@@ -134,14 +196,39 @@
         <nz-form-label>Thông số kỹ thuật</nz-form-label>
         <nz-form-control>
           <div formArrayName="specifications" class="spec-list">
-            <div *ngFor="let spec of specifications.controls; let i = index" [formGroupName]="i" class="spec-row mb-8" style="display:flex; gap:8px">
-              <input nz-input formControlName="key" placeholder="Tên (VD: Trọng lượng)" style="flex:1" />
-              <input nz-input formControlName="value" placeholder="Giá trị (VD: 1500kg)" style="flex:1" />
-              <button nz-button nzType="text" nzDanger (click)="removeSpec(i)" type="button">
+            <div
+              *ngFor="let spec of specifications.controls; let i = index"
+              [formGroupName]="i"
+              class="spec-row mb-8"
+              style="display: flex; gap: 8px"
+            >
+              <app-custom-input
+                formControlName="key"
+                placeholder="Tên (VD: Trọng lượng)"
+                style="flex: 1"
+              />
+              <app-custom-input
+                formControlName="value"
+                placeholder="Giá trị (VD: 1500kg)"
+                style="flex: 1"
+              />
+              <button
+                nz-button
+                nzType="text"
+                nzDanger
+                (click)="removeSpec(i)"
+                type="button"
+              >
                 <nz-icon nzType="delete" />
               </button>
             </div>
-            <button nz-button nzType="dashed" (click)="addSpec()" type="button" style="width: 100%;">
+            <button
+              nz-button
+              nzType="dashed"
+              (click)="addSpec()"
+              type="button"
+              style="width: 100%"
+            >
               <nz-icon nzType="plus" /> Thêm thông số kỹ thuật mới
             </button>
           </div>
@@ -149,84 +236,145 @@
       </nz-form-item>
 
       <div class="mt-24 mb-24">
-        <label class="ant-form-item-label" style="font-weight: 500; font-size: 14px; display: block; margin-bottom: 8px;">Mô tả sản phẩm</label>
-        <textarea
-          nz-input
+        <app-custom-textarea
           formControlName="description"
-          rows="6"
+          label="Mô tả sản phẩm"
           placeholder="Mô tả đặc điểm nổi bật của sản phẩm..."
-        ></textarea>
+          [rows]="3"
+        ></app-custom-textarea>
       </div>
 
       <!-- RELATED IMAGES SECTION (DESCRIPTION IMAGES) -->
       <nz-form-item class="mt-24">
         <nz-form-label>
           Hình ảnh liên quan
-          <span class="label-hint">({{ descriptionImageUrls.length }}/{{ MAX_DESCRIPTION_IMAGES }} ảnh · hiển thị trong phần mô tả)</span>
+          <span class="label-hint"
+            >({{ descriptionImageUrls.length }}/{{ MAX_DESCRIPTION_IMAGES }} ảnh
+            · hiển thị trong phần mô tả)</span
+          >
         </nz-form-label>
         <nz-form-control>
-
           <!-- DESCRIPTION CROPPER -->
-          <div *ngIf="descriptionShowCropper" class="cropper-section p-16" style="border: 1px dashed #fa8c16; border-radius: 8px;">
-            <p class="editor-label mb-8">Cắt ảnh liên quan (tỉ lệ tự do · sẽ resize tối đa 1200×900)</p>
+          <div
+            *ngIf="descriptionShowCropper"
+            class="cropper-section p-16"
+            style="border: 1px dashed #fa8c16; border-radius: 8px"
+          >
+            <p class="editor-label mb-8">
+              Cắt ảnh liên quan (tỉ lệ tự do · sẽ resize tối đa 1200×900)
+            </p>
             <image-cropper
               [imageChangedEvent]="descriptionChangedEvent"
               [maintainAspectRatio]="false"
               output="base64"
               format="jpeg"
               (imageCropped)="descriptionCropped($event)"
-              style="max-height: 380px;"
+              style="max-height: 380px"
             ></image-cropper>
             <div class="mt-16 flex-gap-12">
-              <button nz-button nzType="primary" type="button" (click)="confirmDescriptionCrop()" [nzLoading]="isDescriptionUploading">
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                (click)="confirmDescriptionCrop()"
+                [nzLoading]="isDescriptionUploading"
+              >
                 <nz-icon nzType="check" /> Xác nhận & Thêm ảnh
               </button>
-              <button nz-button type="button" nzDanger (click)="cancelDescriptionCrop()">Hủy</button>
+              <button
+                nz-button
+                type="button"
+                nzDanger
+                (click)="cancelDescriptionCrop()"
+              >
+                Hủy
+              </button>
             </div>
           </div>
 
           <!-- Action Row -->
-          <div class="gallery-add-row" *ngIf="descriptionImageUrls.length < MAX_DESCRIPTION_IMAGES && !descriptionShowCropper">
+          <div
+            class="gallery-add-row"
+            *ngIf="
+              descriptionImageUrls.length < MAX_DESCRIPTION_IMAGES &&
+              !descriptionShowCropper
+            "
+          >
             <div class="img-action-row">
-              <nz-input-group [nzSuffix]="addDescBtn" class="img-url-input">
-                <input
-                  nz-input
-                  [(ngModel)]="newDescriptionImageUrl"
-                  [ngModelOptions]="{standalone: true}"
-                  placeholder="Nhập URL ảnh liên quan..."
-                  (keyup.enter)="addDescriptionImageByUrl()"
-                />
-              </nz-input-group>
-              <ng-template #addDescBtn>
-                <button nz-button nzType="primary" nzSize="small" type="button" (click)="addDescriptionImageByUrl()">
-                  <nz-icon nzType="plus" /> Thêm
-                </button>
-              </ng-template>
+              <app-custom-input
+                class="img-url-input"
+                [(ngModel)]="newDescriptionImageUrl"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Nhập URL ảnh liên quan..."
+                (keyup.enter)="addDescriptionImageByUrl()"
+              ></app-custom-input>
+              <button
+                nz-button
+                nzType="primary"
+                [nzLoading]="isSubmitting"
+                class="add-btn"
+                nzSize="small"
+                type="button"
+                (click)="addDescriptionImageByUrl()"
+              >
+                <nz-icon nzType="plus" /> Thêm
+              </button>
 
-              <button nz-button nzType="default" type="button" (click)="triggerFileInput('description')" [nzLoading]="isDescriptionUploading" class="img-upload-btn">
+              <button
+                nz-button
+                nzType="default"
+                type="button"
+                (click)="triggerFileInput('description')"
+                [nzLoading]="isDescriptionUploading"
+                class="img-upload-btn"
+              >
                 <nz-icon nzType="upload" /> Tải ảnh từ máy
               </button>
             </div>
           </div>
 
-          <div *ngIf="descriptionImageUrls.length >= MAX_DESCRIPTION_IMAGES" class="gallery-limit-hint">
-            <nz-icon nzType="info-circle" /> Đã đạt giới hạn tối đa {{ MAX_DESCRIPTION_IMAGES }} ảnh mô tả
+          <div
+            *ngIf="descriptionImageUrls.length >= MAX_DESCRIPTION_IMAGES"
+            class="gallery-limit-hint"
+          >
+            <nz-icon nzType="info-circle" /> Đã đạt giới hạn tối đa
+            {{ MAX_DESCRIPTION_IMAGES }} ảnh mô tả
           </div>
 
           <!-- Description images preview grid -->
-          <div class="img-thumb-grid mt-16" *ngIf="descriptionImageUrls.length > 0">
-            <div *ngFor="let imgUrl of descriptionImageUrls; let i = index" class="img-thumb-card">
-              <img [src]="getFullUrl(imgUrl)" [alt]="'Description ' + (i + 1)" class="img-thumb-photo" />
+          <div
+            class="img-thumb-grid mt-16"
+            *ngIf="descriptionImageUrls.length > 0"
+          >
+            <div
+              *ngFor="let imgUrl of descriptionImageUrls; let i = index"
+              class="img-thumb-card"
+            >
+              <img
+                [src]="getFullUrl(imgUrl)"
+                [alt]="'Description ' + (i + 1)"
+                class="img-thumb-photo"
+              />
               <div class="img-thumb-overlay">
-                <button nz-button nzDanger nzSize="small" type="button" (click)="removeDescriptionImage(i)">
+                <button
+                  nz-button
+                  nzDanger
+                  nzSize="small"
+                  type="button"
+                  (click)="removeDescriptionImage(i)"
+                >
                   <nz-icon nzType="delete" />
                 </button>
               </div>
               <div class="img-thumb-badge">{{ i + 1 }}</div>
             </div>
           </div>
-          <div *ngIf="descriptionImageUrls.length === 0 && !descriptionShowCropper" class="gallery-empty-hint">
-            <nz-icon nzType="picture" /> Chưa có ảnh liên quan. Thêm URL hoặc tải ảnh để minh họa cho phần mô tả.
+          <div
+            *ngIf="descriptionImageUrls.length === 0 && !descriptionShowCropper"
+            class="gallery-empty-hint"
+          >
+            <nz-icon nzType="picture" /> Chưa có ảnh liên quan. Thêm URL hoặc
+            tải ảnh để minh họa cho phần mô tả.
           </div>
         </nz-form-control>
       </nz-form-item>
@@ -235,7 +383,12 @@
         <nz-form-label>Hình ảnh sản phẩm</nz-form-label>
         <nz-form-control>
           <!-- Mode toggle -->
-          <nz-radio-group [(ngModel)]="uploadMode" [ngModelOptions]="{standalone: true}" nzButtonStyle="solid" class="image-mode-toggle">
+          <nz-radio-group
+            [(ngModel)]="uploadMode"
+            [ngModelOptions]="{ standalone: true }"
+            nzButtonStyle="solid"
+            class="image-mode-toggle"
+          >
             <label nz-radio-button nzValue="url">
               <nz-icon nzType="link" /> Nhập URL
             </label>
@@ -246,7 +399,7 @@
 
           <!-- URL Mode -->
           <div *ngIf="uploadMode === 'url'">
-            <input
+            <app-custom-input
               nz-input
               formControlName="imageUrl"
               placeholder="https://example.com/product-image.jpg"
@@ -255,40 +408,74 @@
           </div>
 
           <!-- Hidden file input (shared by both main and gallery upload) -->
-          <input #fileInput type="file" accept="image/*" style="display:none" (change)="onFileSelected($event)" />
+          <input
+            #fileInput
+            type="file"
+            accept="image/*"
+            style="display: none"
+            (change)="onFileSelected($event)"
+          />
 
           <!-- Upload Mode -->
           <div *ngIf="uploadMode === 'upload'" class="upload-area">
             <!-- Drop zone / Trigger -->
-            <div *ngIf="!originalImageSrc && !showCropper" class="upload-dropzone" (click)="triggerFileInput('main')">
+            <div
+              *ngIf="!originalImageSrc && !showCropper"
+              class="upload-dropzone"
+              (click)="triggerFileInput('main')"
+            >
               <nz-icon nzType="inbox" class="upload-icon" />
               <p class="upload-text">Nhấp để chọn ảnh từ máy tính</p>
               <p class="upload-hint">Hỗ trợ JPG, PNG, WEBP</p>
             </div>
 
             <!-- CROPPER SECTION (main image only) -->
-            <div *ngIf="showCropper" class="cropper-section mt-16 p-16" style="border: 1px dashed var(--primary-color); border-radius: 8px;">
-               <p class="editor-label mb-8">Kéo thả khung cắt theo ý muốn (Cắt tự do)</p>
-               <image-cropper
-                 [imageChangedEvent]="imageChangedEvent"
-                 [maintainAspectRatio]="false"
-                 output="base64"
-                 format="jpeg"
-                 (imageCropped)="imageCropped($event)"
-                 style="max-height: 400px;"
-               ></image-cropper>
-               <div class="mt-16 flex-gap-12">
-                 <button nz-button nzType="primary" type="button" (click)="confirmCrop()"><nz-icon nzType="check" /> Xác nhận cắt ảnh</button>
-                 <button nz-button type="button" nzDanger (click)="cancelCrop()">Hủy cắt</button>
-               </div>
+            <div
+              *ngIf="showCropper"
+              class="cropper-section mt-16 p-16"
+              style="
+                border: 1px dashed var(--primary-color);
+                border-radius: 8px;
+              "
+            >
+              <p class="editor-label mb-8">
+                Kéo thả khung cắt theo ý muốn (Cắt tự do)
+              </p>
+              <image-cropper
+                [imageChangedEvent]="imageChangedEvent"
+                [maintainAspectRatio]="false"
+                output="base64"
+                format="jpeg"
+                (imageCropped)="imageCropped($event)"
+                style="max-height: 400px"
+              ></image-cropper>
+              <div class="mt-16 flex-gap-12">
+                <button
+                  nz-button
+                  nzType="primary"
+                  type="button"
+                  (click)="confirmCrop()"
+                >
+                  <nz-icon nzType="check" /> Xác nhận cắt ảnh
+                </button>
+                <button nz-button type="button" nzDanger (click)="cancelCrop()">
+                  Hủy cắt
+                </button>
+              </div>
             </div>
 
             <!-- Image Editor (after selecting and cropping) -->
             <div *ngIf="originalImageSrc && !showCropper" class="image-editor">
               <div class="editor-top">
                 <div class="preview-box">
-                  <p class="editor-label">Xem trước ({{ resizeWidth }}×{{ resizeHeight }}px)</p>
-                  <img *ngIf="previewImageSrc" [src]="previewImageSrc" class="preview-img" />
+                  <p class="editor-label">
+                    Xem trước ({{ resizeWidth }}×{{ resizeHeight }}px)
+                  </p>
+                  <img
+                    *ngIf="previewImageSrc"
+                    [src]="previewImageSrc"
+                    class="preview-img"
+                  />
                   <!-- <div *ngIf="isResizing" class="resizing-overlay">Đang xử lý...</div> -->
                 </div>
                 <div class="editor-controls">
@@ -300,28 +487,60 @@
                       nzSize="small"
                       type="button"
                       (click)="applyPreset(p)"
-                    >{{ p.label }}</button>
+                    >
+                      {{ p.label }}
+                    </button>
                   </div>
 
-                  <nz-divider nzText="Hoặc tùy chỉnh" nzOrientation="left"></nz-divider>
+                  <nz-divider
+                    nzText="Hoặc tùy chỉnh"
+                    nzOrientation="left"
+                  ></nz-divider>
 
                   <div class="custom-size">
                     <div class="size-input-row">
                       <label>Rộng (px):</label>
-                      <nz-input-number [(ngModel)]="resizeWidth" [ngModelOptions]="{standalone: true}" [nzMin]="50" [nzMax]="2000" [nzStep]="10" style="width: 110px;"></nz-input-number>
+                      <nz-input-number
+                        [(ngModel)]="resizeWidth"
+                        [ngModelOptions]="{ standalone: true }"
+                        [nzMin]="50"
+                        [nzMax]="2000"
+                        [nzStep]="10"
+                        style="width: 110px"
+                      ></nz-input-number>
                     </div>
                     <div class="size-input-row">
                       <label>Cao (px):</label>
-                      <nz-input-number [(ngModel)]="resizeHeight" [ngModelOptions]="{standalone: true}" [nzMin]="50" [nzMax]="2000" [nzStep]="10" style="width: 110px;"></nz-input-number>
+                      <nz-input-number
+                        [(ngModel)]="resizeHeight"
+                        [ngModelOptions]="{ standalone: true }"
+                        [nzMin]="50"
+                        [nzMax]="2000"
+                        [nzStep]="10"
+                        style="width: 110px"
+                      ></nz-input-number>
                     </div>
-                    <button nz-button nzType="primary" nzSize="small" type="button" (click)="applyResize()">
+                    <button
+                      nz-button
+                      nzType="primary"
+                      nzSize="small"
+                      type="button"
+                      (click)="applyResize()"
+                    >
                       <nz-icon nzType="scissor" /> Áp dụng resize
                     </button>
                   </div>
                 </div>
               </div>
 
-              <button nz-button nzDanger type="button" nzSize="small" (click)="clearUploadedImage()" class="mt-8">
+              <button
+                nz-button
+                nzDanger
+                type="button"
+                nzSize="small"
+                (click)="clearUploadedImage()"
+                class="mt-8"
+              >
                 <nz-icon nzType="delete" /> Xóa ảnh & chọn lại
               </button>
             </div>
@@ -333,36 +552,59 @@
       <nz-form-item>
         <nz-form-label>
           Ảnh bổ sung
-          <span class="label-hint">({{ galleryUrls.length }}/{{ MAX_GALLERY }} ảnh)</span>
+          <span class="label-hint"
+            >({{ galleryUrls.length }}/{{ MAX_GALLERY }} ảnh)</span
+          >
         </nz-form-label>
         <nz-form-control>
           <!-- Gallery Actions -->
-          <div class="gallery-add-row" *ngIf="galleryUrls.length < MAX_GALLERY && !galleryShowCropper">
+          <div
+            class="gallery-add-row"
+            *ngIf="galleryUrls.length < MAX_GALLERY && !galleryShowCropper"
+          >
             <div class="img-action-row">
-              <nz-input-group [nzSuffix]="addGalleryBtn" class="img-url-input">
-                <input
-                  nz-input
-                  [(ngModel)]="newGalleryUrl"
-                  [ngModelOptions]="{standalone: true}"
-                  placeholder="Nhập URL ảnh bổ sung..."
-                  (keyup.enter)="addGalleryImage()"
-                />
-              </nz-input-group>
-              <ng-template #addGalleryBtn>
-                <button nz-button nzType="primary" nzSize="small" type="button" (click)="addGalleryImage()">
-                  <nz-icon nzType="plus" /> Thêm
-                </button>
-              </ng-template>
+              <app-custom-input
+                class="img-url-input"
+                [(ngModel)]="newGalleryUrl"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Nhập URL ảnh bổ sung..."
+                (keyup.enter)="addGalleryImage()"
+              ></app-custom-input>
+              <button
+                nz-button
+                nzType="primary"
+                [nzLoading]="isSubmitting"
+                class="add-btn"
+                nzSize="small"
+                type="button"
+                (click)="addDescriptionImageByUrl()"
+              >
+                <nz-icon nzType="plus" /> Thêm
+              </button>
 
-              <button nz-button nzType="default" type="button" (click)="triggerFileInput('gallery')" [nzLoading]="isGalleryUploading" class="img-upload-btn">
+              <button
+                nz-button
+                nzType="default"
+                type="button"
+                nzSize="small"
+                (click)="triggerFileInput('gallery')"
+                [nzLoading]="isGalleryUploading"
+                class="img-upload-btn add-btn"
+              >
                 <nz-icon nzType="upload" /> Tải ảnh từ máy
               </button>
             </div>
           </div>
 
           <!-- GALLERY CROPPER (separate from main image cropper) -->
-          <div *ngIf="galleryShowCropper" class="cropper-section mt-16 p-16" style="border: 1px dashed #52c41a; border-radius: 8px;">
-            <p class="editor-label mb-8">Cắt ảnh thư viện (sẽ tự động Resize 800×800)</p>
+          <div
+            *ngIf="galleryShowCropper"
+            class="cropper-section mt-16 p-16"
+            style="border: 1px dashed #52c41a; border-radius: 8px"
+          >
+            <p class="editor-label mb-8">
+              Cắt ảnh thư viện (sẽ tự động Resize 800×800)
+            </p>
             <image-cropper
               [imageChangedEvent]="galleryChangedEvent"
               [maintainAspectRatio]="true"
@@ -370,25 +612,55 @@
               output="base64"
               format="jpeg"
               (imageCropped)="galleryCropped($event)"
-              style="max-height: 400px;"
+              style="max-height: 400px"
             ></image-cropper>
             <div class="mt-16 flex-gap-12">
-              <button nz-button nzType="primary" type="button" (click)="confirmGalleryCrop()" [nzLoading]="isGalleryUploading">
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                (click)="confirmGalleryCrop()"
+                [nzLoading]="isGalleryUploading"
+              >
                 <nz-icon nzType="check" /> Xác nhận & Thêm vào thư viện
               </button>
-              <button nz-button type="button" nzDanger (click)="cancelGalleryCrop()">Hủy</button>
+              <button
+                nz-button
+                type="button"
+                nzDanger
+                (click)="cancelGalleryCrop()"
+              >
+                Hủy
+              </button>
             </div>
           </div>
-          <div *ngIf="galleryUrls.length >= MAX_GALLERY" class="gallery-limit-hint">
-            <nz-icon nzType="info-circle" /> Đã đạt giới hạn tối đa {{ MAX_GALLERY }} ảnh
+          <div
+            *ngIf="galleryUrls.length >= MAX_GALLERY"
+            class="gallery-limit-hint"
+          >
+            <nz-icon nzType="info-circle" /> Đã đạt giới hạn tối đa
+            {{ MAX_GALLERY }} ảnh
           </div>
 
           <!-- Gallery preview grid -->
           <div class="img-thumb-grid mt-16" *ngIf="galleryUrls.length > 0">
-            <div *ngFor="let imgUrl of galleryUrls; let i = index" class="img-thumb-card">
-              <img [src]="getFullUrl(imgUrl)" [alt]="'Gallery ' + (i + 1)" class="img-thumb-photo" />
+            <div
+              *ngFor="let imgUrl of galleryUrls; let i = index"
+              class="img-thumb-card"
+            >
+              <img
+                [src]="getFullUrl(imgUrl)"
+                [alt]="'Gallery ' + (i + 1)"
+                class="img-thumb-photo"
+              />
               <div class="img-thumb-overlay">
-                <button nz-button nzDanger nzSize="small" type="button" (click)="removeGalleryImage(i)">
+                <button
+                  nz-button
+                  nzDanger
+                  nzSize="small"
+                  type="button"
+                  (click)="removeGalleryImage(i)"
+                >
                   <nz-icon nzType="delete" />
                 </button>
               </div>
@@ -396,13 +668,13 @@
             </div>
           </div>
           <div *ngIf="galleryUrls.length === 0" class="gallery-empty-hint">
-            <nz-icon nzType="picture" /> Chưa có ảnh trong thư viện. Thêm URL ở trên để bắt đầu.
+            <nz-icon nzType="picture" /> Chưa có ảnh trong thư viện. Thêm URL ở
+            trên để bắt đầu.
           </div>
         </nz-form-control>
       </nz-form-item>
 
       <nz-form-item>
-
         <nz-form-control>
           <div class="flex-gap-12">
             <button
@@ -424,12 +696,11 @@
               class="w-200"
               (click)="back()"
             >
-              {{ isEditMode ? "Hủy" : "Quay lại"}}
+              {{ isEditMode ? "Hủy" : "Quay lại" }}
             </button>
           </div>
         </nz-form-control>
       </nz-form-item>
     </form>
   </ng-template>
-
 </div>

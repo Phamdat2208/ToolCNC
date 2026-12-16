@@ -2,6 +2,7 @@
   <nz-form-label [nzRequired]="required" *ngIf="label">{{ label }}</nz-form-label>
   <nz-form-control [nzErrorTip]="errorTip" [nzValidateStatus]="isInvalid ? 'error' : ''">
     <nz-select
+      nzDropdownClassName="custom-select-dropdown"
       [nzPlaceHolder]="placeholder"
       [nzDisabled]="disabled"
       [nzShowSearch]="showSearch"

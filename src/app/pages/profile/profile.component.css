@@ -393,3 +393,19 @@
     padding: 20px 16px;
   }
 }
+
+/* Input trong field-card: bỏ khoảng trống phía dưới để căn giữa theo icon */
+.field-body app-custom-input {
+  display: block;
+}
+
+::ng-deep .field-body .ant-form-item {
+  margin-bottom: 0;
+}
+
+/* Dòng báo lỗi chỉ chiếm chỗ khi thật sự hiện ra */
+::ng-deep .field-body .ant-form-item-explain,
+::ng-deep .field-body .ant-form-item-extra {
+  min-height: 0;
+  margin-top: 4px;
+}

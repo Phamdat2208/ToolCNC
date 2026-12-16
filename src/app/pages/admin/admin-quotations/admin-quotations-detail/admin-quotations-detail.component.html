@@ -48,6 +48,9 @@
     <div class="product-card">
       <div class="product-info">
         <div class="product-name">{{ quotation.productName }}</div>
+        <div class="product-variant" *ngIf="quotation.variantName">
+          Mã sản phẩm: <span>{{ quotation.variantName }}</span>
+        </div>
         <div class="product-qty">Số lượng yêu cầu: {{ quotation.quantity }}</div>
       </div>
       <div style="font-size: 32px; color: #9ca3af; opacity: 0.5;">

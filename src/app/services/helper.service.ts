@@ -253,7 +253,7 @@ export class HelperService {
     const colHeaders = [
       'STT',
       'Tên sản phẩm',
-      'Biến thể',
+      'Mã sản phẩm',
       'Số lượng',
       'Đơn giá (VND)',
       'Thành tiền (VND)',

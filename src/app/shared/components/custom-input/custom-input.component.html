@@ -1,7 +1,7 @@
 <nz-form-item>
   <nz-form-label [nzRequired]="required" *ngIf="label">{{ label }}</nz-form-label>
   <nz-form-control [nzErrorTip]="errorTip" [nzValidateStatus]="isInvalid ? 'error' : ''">
-    
+
     <ng-container *ngIf="type === 'text' || type === 'password' || type === 'email'">
       <!-- Có Icon hoặc là form Password -->
       <ng-container *ngIf="prefixIcon || type === 'password'; else basicInput">
@@ -16,7 +16,7 @@
             (blur)="handleBlur()"
           />
         </nz-input-group>
-        
+
         <ng-template #prefixTemplate>
           <nz-icon [nzType]="prefixIcon" />
         </ng-template>
@@ -45,17 +45,32 @@
     </ng-container>
 
     <ng-container *ngIf="type === 'number'">
-      <nz-input-number
-        [nzPlaceHolder]="placeholder"
-        [nzDisabled]="disabled"
-        [nzMin]="min !== null ? min : -999999999"
-        [nzMax]="max !== null ? max : 999999999"
-        [nzStep]="step"
-        style="width: 100%"
-        [ngModel]="value"
-        (ngModelChange)="handleInputChange($event)"
-        (blur)="handleBlur()"
-      ></nz-input-number>
+      <ng-container *ngIf="formatThousands; else standardNumberInput">
+        <input
+          nz-input
+          type="text"
+          inputmode="numeric"
+          [placeholder]="placeholder"
+          [disabled]="disabled"
+          [value]="formatThousandsValue(value)"
+          (input)="handleFormattedNumberInput($event)"
+          (blur)="handleBlur()"
+          style="width: 100%"
+        />
+      </ng-container>
+      <ng-template #standardNumberInput>
+        <nz-input-number
+          [nzPlaceHolder]="placeholder"
+          [nzDisabled]="disabled"
+          [nzMin]="min !== null ? min : -999999999"
+          [nzMax]="max !== null ? max : 999999999"
+          [nzStep]="step"
+          style="width: 100%"
+          [ngModel]="value"
+          (ngModelChange)="handleInputChange($event)"
+          (blur)="handleBlur()"
+        ></nz-input-number>
+      </ng-template>
     </ng-container>
 
     <ng-container *ngIf="type === 'textarea'">

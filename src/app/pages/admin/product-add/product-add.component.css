@@ -29,7 +29,7 @@ h2 {
 .variant-toggle-section {
   margin-top: 24px;
   padding: 20px;
-  background: #f9f9f9;
+  background: #ffffff;
   border-radius: 8px;
   border: 1px dashed #d9d9d9;
 }
@@ -219,7 +219,6 @@ h2 {
 /* Gallery Styles */
 .gallery-add-row {
   margin-bottom: 16px;
-  max-width: 600px;
 }
 
 .gallery-grid {
@@ -337,14 +336,30 @@ h2 {
   flex-wrap: wrap;
 }
 
+/* Ô nhập URL giãn hết phần còn lại của hàng, 2 nút giữ nguyên kích thước */
 .img-url-input {
   flex: 1;
   min-width: 200px;
 }
 
 .img-upload-btn {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 6px -1px rgba(186, 190, 199, 0.2);
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+/* Hover / focus: bỏ viền và chữ xanh của antd, chỉ xám nhẹ */
+.img-upload-btn:hover:not(:disabled),
+.img-upload-btn:focus:not(:disabled),
+.img-upload-btn:active:not(:disabled) {
+  background: #f1f5f9 !important;
+  border-color: transparent !important;
+  color: #262626 !important;
 }
 
 /* Responsive image thumb grid */
@@ -411,7 +426,7 @@ h2 {
     flex-direction: column;
     align-items: stretch;
   }
-  .img-url-input { min-width: 0; }
+  .img-url-input { flex: none; width: 100%; }
   .img-upload-btn { width: 100%; }
   .img-thumb-grid {
     grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
@@ -421,4 +436,78 @@ h2 {
   .editor-top { flex-direction: column; }
   .editor-controls { width: 100% !important; }
   .preset-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* SKU hint (dưới ô MPN và trong bảng biến thể) */
+.sku-preview {
+  margin-top: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+}
+
+.sku-preview code {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* Bảng biến thể: SKU nằm tuyệt đối nên không làm cao ô MPN, các input không bị lệch hàng */
+.mpn-cell {
+  position: relative;
+}
+
+.mpn-cell .sku-preview {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  margin-top: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Chừa chỗ cho dòng SKU ở mọi hàng để các hàng cao bằng nhau */
+.variants-section tbody > tr > td {
+  padding-bottom: 28px !important;
+}
+
+.variants-section app-custom-input {
+  margin-bottom: 0;
+}
+
+.variants-section app-custom-input ::ng-deep nz-form-item {
+  margin-bottom: 0;
+}
+
+/* Căn hàng thông số kỹ thuật: bỏ margin dưới của custom-input để icon xóa thẳng hàng với ô nhập */
+.spec-list .spec-row {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.spec-row app-custom-input {
+  margin-bottom: 0;
+}
+
+.spec-row ::ng-deep nz-form-item {
+  margin-bottom: 0;
+}
+
+/* Hàng nhập URL ảnh + nút tải ảnh: cùng lý do như trên */
+.img-action-row app-custom-input {
+  margin-bottom: 0;
+}
+
+.img-action-row ::ng-deep nz-form-item {
+  margin-bottom: 0;
 }

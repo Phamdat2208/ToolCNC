@@ -14,6 +14,7 @@ import { Category } from '../../../models/category.model';
 import { CategoryService } from '../../../services/category.service';
 import { ModalService } from '../../../services/modal.service';
 import { ToastService } from '../../../services/toast.service';
+import { SkuUtils } from '../../../shared/utils/sku-utils';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 
 @Component({
@@ -32,7 +33,7 @@ import { LoadingComponent } from '../../../shared/components/loading/loading.com
     NzToolTipModule,
     FormsModule,
     ReactiveFormsModule,
-    LoadingComponent
+    LoadingComponent,
   ],
   templateUrl: './admin-categories.component.html',
   styleUrl: './admin-categories.component.css'
@@ -57,6 +58,7 @@ export class AdminCategoriesComponent implements OnInit {
 
   categoryForm: FormGroup = this.fb.group({
     name: ['', [Validators.required]],
+    code: ['', [Validators.required, Validators.pattern(SkuUtils.CODE_INPUT_PATTERN)]],
     parentId: [null]
   });
 
@@ -153,6 +155,7 @@ export class AdminCategoriesComponent implements OnInit {
 
     this.categoryForm.patchValue({
       name: category.name,
+      code: category.code,
       parentId: category.parentId || (this.findParentId(category.id, this.categories))
     });
     this.isModalVisible = true;
@@ -174,7 +177,8 @@ export class AdminCategoriesComponent implements OnInit {
   handleOk() {
     if (this.categoryForm.valid) {
       this.isLoadingModal = true;
-      const data = this.categoryForm.value;
+      const formValue = this.categoryForm.value;
+      const data = { ...formValue, code: SkuUtils.normalizeCode(formValue.code) };
       if (this.isEditMode && this.currentCategoryId) {
         this.categoryService.updateCategory(this.currentCategoryId, data).subscribe({
           next: () => {

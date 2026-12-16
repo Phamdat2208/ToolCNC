@@ -100,10 +100,12 @@ export class AdminProductsComponent implements OnInit, AfterViewInit {
     this.loading = true;
     this.productService.getAdminProducts(this.page - 1, this.size, this.searchKeyword, this.statusFilter).subscribe({
       next: (res) => {
-        this.products = res.content.map((p: any) => ({
-          ...p,
-          imageUrl: UrlUtils.getFullUrl(p.imageUrl)
-        }));
+        this.products = [...res.content]
+          .sort((a: any, b: any) => (a.id ?? 0) - (b.id ?? 0))
+          .map((p: any) => ({
+            ...p,
+            imageUrl: UrlUtils.getFullUrl(p.imageUrl)
+          }));
         this.total = res.totalElements;
         this.loading = false;
       },

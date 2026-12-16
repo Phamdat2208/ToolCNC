@@ -18,6 +18,9 @@ import { CategoryService } from '../../../services/category.service';
 import { CloudinaryService } from '../../../services/cloudinary.service';
 import { ProductService } from '../../../services/product.service';
 import { ToastService } from '../../../services/toast.service';
+import { SkuUtils } from '../../../shared/utils/sku-utils';
+import { parseSpecificationsWithWarnings, parseVariantsWithMpn, SpecItem } from './bulk-import-parser.util';
+import { generateBulkImportTemplateExcel } from './bulk-import-template.util';
 
 @Component({
   selector: 'app-admin-bulk-import',
@@ -142,14 +145,13 @@ export class AdminBulkImportComponent {
       .map(row => {
         const baseStock = Number(row[4]) || 0;
         const variantsStr = row[10] ? String(row[10]) : ''; // Column K
-        const variants = this.parseVariants(variantsStr, Number(row[2]) || 0, baseStock);
+        const variants = parseVariantsWithMpn(variantsStr, Number(row[2]) || 0, baseStock);
 
-        const specsStr = row[9] ? String(row[9]) : ''; // Column J
-        const specs = this.parseSpecifications(specsStr);
+        const parsedSpecs = parseSpecificationsWithWarnings(row[9]); // Column J
 
         return {
           name: row[0],
-          sku: row[1],
+          manufacturerCode: row[1] != null ? String(row[1]).trim() : '', // Column B (ô Excel có thể là số)
           price: Number(row[2]) || 0,
           oldPrice: Number(row[3]) || null,
           totalStock: Number(row[4]) || 0,
@@ -158,43 +160,21 @@ export class AdminBulkImportComponent {
           imageUrl: row[7] || null,
           imageGallery: this.parseGallery(row[11] ? String(row[11]) : ''), // Column L
           description: row[8] || '',
-          specifications: specs,
+          specifications: parsedSpecs.json,
+          specItems: parsedSpecs.items,
+          specWarnings: parsedSpecs.warnings,
           hasVariants: variants.length > 0,
           variants: variants
         };
       });
   }
 
-  private parseSpecifications(str: string): string {
-    if (!str || str.trim() === '') return '[]';
-    
-    // Kiểm tra nếu là JSON
-    try {
-      const parsed = JSON.parse(str);
-      // Trường hợp 1: Nếu là mảng đúng chuẩn [ {key, value} ]
-      if (Array.isArray(parsed)) return str;
-      
-      // Trường hợp 2: Nếu là đối tượng { "A": "B" }, tự động chuyển sang mảng
-      if (typeof parsed === 'object' && parsed !== null) {
-        const pairs = Object.entries(parsed).map(([key, value]) => ({ 
-          key: key.trim(), 
-          value: String(value).trim() 
-        }));
-        return JSON.stringify(pairs);
-      }
-    } catch (e) {
-      // Không phải JSON, tiếp tục xử lý dạng "Key: Value | Key: Value"
-    }
+  formatSpecsTooltip(items: SpecItem[]): string {
+    return items.map(item => `${item.key}: ${item.value}`).join('\n');
+  }
 
-    const pairs = str.split('|').map(p => {
-      const parts = p.split(':');
-      if (parts.length >= 2) {
-        return { key: parts[0].trim(), value: parts.slice(1).join(':').trim() };
-      }
-      return null;
-    }).filter(p => p !== null);
-
-    return JSON.stringify(pairs);
+  formatSpecWarningsTooltip(warnings: string[]): string {
+    return warnings.map(line => `• ${line}`).join('\n');
   }
 
   private parseGallery(str: string): string[] {
@@ -203,24 +183,6 @@ export class AdminBulkImportComponent {
     return str.split(/[|,]/)
       .map(img => img.trim())
       .filter(img => img.length > 0);
-  }
-
-  private parseVariants(str: string, defaultPrice: number = 0, defaultStock: number = 0): any[] {
-    if (!str || str.trim() === '') return [];
-    
-    // Format: "Name,Price,Stock | Name,Price,Stock"
-    return str.split('|').map(v => {
-      const parts = v.split(',');
-      const priceStr = parts[1]?.trim();
-      const stockStr = parts[2]?.trim();
-      
-      return {
-        variantName: parts[0]?.trim(),
-        price: priceStr ? Number(priceStr) : defaultPrice,
-        stock: stockStr ? Number(stockStr) : defaultStock,
-        sku: null // Backend will auto-generate if null
-      };
-    }).filter(v => v.variantName);
   }
 
   clearPreview() {
@@ -249,10 +211,27 @@ export class AdminBulkImportComponent {
     return { matched, total: gallery.length };
   }
 
+  /** Sản phẩm hoặc bất kỳ biến thể nào thiếu/sai mã nhà sản xuất (MPN). */
+  hasMpnIssue(product: any): boolean {
+    return !SkuUtils.isValidMpn(product.manufacturerCode)
+      || product.variants.some((variant: any) => !SkuUtils.isValidMpn(variant.manufacturerCode));
+  }
+
+  /** Lý do hiển thị ở tooltip nút lưu khi dữ liệu chưa hợp lệ. */
+  get importBlockReason(): string {
+    if (this.productsPreview.some(product => this.hasMpnIssue(product))) {
+      return 'Có sản phẩm hoặc biến thể thiếu/sai mã nhà sản xuất (MPN)';
+    }
+    return 'Vui lòng nạp đầy đủ ảnh chính và ảnh bổ sung để tiếp tục';
+  }
+
   get isImportInvalid(): boolean {
     if (this.productsPreview.length === 0) return true;
     
     return this.productsPreview.some(product => {
+      // Kiểm tra mã nhà sản xuất (MPN) của sản phẩm và biến thể
+      if (this.hasMpnIssue(product)) return true;
+
       // Kiểm tra ảnh chính
       if (this.isImageMatched(product.imageUrl) === 'missing') return true;
       
@@ -282,77 +261,22 @@ export class AdminBulkImportComponent {
     });
   }
 
-  private generateExcelFile(categories: any[], brands: any[]) {
-    // 1. Sheet Chính: Dữ liệu sản phẩm (Dùng Emoji làm tiêu đề cho trực quan)
-    const dataHeader = [
-      '📦 Tên sản phẩm (*)', '🏷️ SKU (Tự động nếu trống)', '💰 Giá bán (*)', '📉 Giá cũ', '🔢 Tồn kho (*)', 
-      '📂 ID Danh mục (*)', '🏢 ID Thương hiệu (*)', '🖼️ Ảnh chính (URL/Tên file)', '📝 Mô tả ngắn', '⚙️ Thông số (JSON)', 
-      '✨ Biến thể (Tên,Giá,Kho | ...)', '🖼️ Ảnh bổ sung (Cách nhau bởi dấu phẩy)'
-    ];
-    
-    const sampleData = [
-      ['Mũi taro M12x1.75 - Thép HSS-E', 'TARO-M12-HSS', 150000, 180000, 100, 10, 1, 'm12-taro.jpg', 'Chất lượng tiêu chuẩn Đức.', '{"Vật liệu": "HSS-E"}', 'Ren thô,150000,50 | Ren mịn,160000,50', 'm12_side1.jpg, m12_side2.jpg'],
-    ];
-
-    const wsData = XLSX.utils.aoa_to_sheet([dataHeader, ...sampleData]);
-
-    // 2. Sheet Phụ: Hướng dẫn & Bảng tra cứu ID (Đây là phần quan trọng)
-    const guideRows: any[] = [
-      ['HƯỚNG DẪN NHẬP LIỆU CHI TIẾT', '', ''],
-      ['', '', ''],
-      ['Tên cột', 'Yêu cầu', 'Mô tả chi tiết & Ví dụ'],
-      ['📦 Tên sản phẩm', 'BẮT BUỘC', 'Tên đầy đủ của sản phẩm công cụ.'],
-      ['💰 Giá bán', 'BẮT BUỘC', 'Giá thực tế khách hàng trả. Ví dụ: 150000'],
-      ['📉 Giá cũ', 'TÙY CHỌN', 'Giá niêm yết cũ. Nếu > Giá bán, hệ thống sẽ hiện gạch ngang (Sale).'],
-      ['📂 ID Danh mục', 'BẮT BUỘC', 'Lấy mã số tương ứng trong bảng tra cứu phía dưới.'],
-      ['🏢 ID Thương hiệu', 'BẮT BUỘC', 'Lấy mã số tương ứng trong bảng tra cứu phía dưới.'],
-      ['🖼️ Ảnh chính', 'TÙY CHỌN', 'Tên file (ví dụ: product.jpg) hoặc URL ảnh (http...).'],
-      ['📝 Mô tả', 'TÙY CHỌN', 'Mô tả chi tiết về sản phẩm.'],
-      ['⚙️ Thông số', 'TÙY CHỌN', 'Định dạng: Tên: Giá trị | Tên: Giá trị. Ví dụ: Vật liệu: Thép'],
-      ['✨ Biến thể', 'TÙY CHỌN', 'Định dạng: Tên,Giá,Kho | Tên,Giá,Kho (Dùng dấu | để tách các loại)'],
-      ['🖼️ Ảnh bổ sung', 'TÙY CHỌN', 'Tên file hoặc URL, cách nhau bởi dấu phẩy. Ví dụ: slide1.jpg, slide2.png'],
-      ['', '', ''],
-      ['-------------------------------------------', '', ''],
-      ['BẢNG TRA CỨU ID HỆ THỐNG (Cập nhật mới nhất)', '', ''],
-      ['', '', ''],
-      ['1. DANH MỤC SẢN PHẨM', '', ''],
-      ['ID số', 'Tên Danh mục', ''],
-    ];
-
-    // Điền danh sách danh mục (Hiển thị dạng cây đầy đủ)
-    const flattenedCats = this.flattenCategories(categories);
-    flattenedCats.forEach(c => guideRows.push([c.id, c.fullName, '']));
-    
-    guideRows.push(['', '', '']);
-    guideRows.push(['2. THƯƠNG HIỆU', '', '']);
-    guideRows.push(['ID số', 'Tên Thương hiệu', '']);
-    
-    // Điền danh sách thương hiệu
-    brands.forEach(b => guideRows.push([b.id, b.name, '']));
-
-    const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
-
-    // Cấu hình độ rộng cột
-    wsData['!cols'] = [
-      { wch: 35 }, { wch: 25 }, { wch: 12 }, { wch: 14 }, { wch: 13 }, 
-      { wch: 20 }, { wch: 20 }, { wch: 25 }, { wch: 30 }, { wch: 20 }, 
-      { wch: 40 }, { wch: 40 }
-    ];
-    wsGuide['!cols'] = [{ wch: 45 }, { wch: 50 }, { wch: 30 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, wsData, 'Dữ liệu sản phẩm');
-    XLSX.utils.book_append_sheet(wb, wsGuide, 'Bảng Tra Cứu ID (HDSD)');
-
-    XLSX.writeFile(wb, 'ToolCNC_Products_Template.xlsx');
-    this.toastService.showSuccess('Mẫu thêm mới hàng loạt sản phẩm đã được tải về!');
+  private async generateExcelFile(categories: any[], brands: any[]) {
+    try {
+      const flattenedCats = this.flattenCategories(categories);
+      await generateBulkImportTemplateExcel(flattenedCats, brands);
+      this.toastService.showSuccess('Mẫu thêm mới hàng loạt sản phẩm đã được tải về!');
+    } catch (error) {
+      console.error('Lỗi tạo file Excel mẫu:', error);
+      this.toastService.showError('Không thể tạo tệp Excel mẫu.');
+    }
   }
 
   private flattenCategories(categories: any[], parentName: string = ''): any[] {
     let result: any[] = [];
     categories.forEach(cat => {
       const fullName = parentName ? `${parentName} > ${cat.name}` : cat.name;
-      result.push({ id: cat.id, fullName: fullName });
+      result.push({ id: cat.id, fullName: fullName, code: cat.code });
       if (cat.children && cat.children.length > 0) {
         result = result.concat(this.flattenCategories(cat.children, fullName));
       }
@@ -447,7 +371,8 @@ export class AdminBulkImportComponent {
           }
 
           // 2. Gọi API nạp hàng loạt dữ liệu đã có URL Cloudinary (danh sách đã lọc)
-          this.productService.createProductsBulk(listToSave).subscribe({
+          const payload = listToSave.map(({ specItems, specWarnings, ...productData }) => productData);
+          this.productService.createProductsBulk(payload).subscribe({
             next: () => {
               this.toastService.showSuccess(`Đã nạp thành công ${listToSave.length} sản phẩm mới!`);
               this.isSaving = false;
@@ -458,7 +383,7 @@ export class AdminBulkImportComponent {
             },
             error: (err) => {
               this.isSaving = false;
-              this.toastService.showError(err.error || 'Có lỗi xảy ra khi lưu vào database');
+              this.toastService.showError(err.error?.message || 'Có lỗi xảy ra khi lưu vào database');
             }
           });
 
